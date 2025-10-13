@@ -1,0 +1,88 @@
+---
+title: "Global Indicators Dashboard (1990–2010)"
+format: dashboard
+theme: superhero
+---
+
+```{python}
+import pandas as pd
+import plotly.express as px
+import plotly.graph_objects as go
+import pycountry
+
+# Sample: merged_df should already have country, year, life_Expectancy, Literacy_Rate
+# merged_df = pd.read_csv("your_data.csv")
+
+highlight_countries = ["China", "Mexico", "Panama", "Singapore"]
+
+def get_iso3(name):
+    try:
+        return pycountry.countries.lookup(name).alpha_3
+    except:
+        return None
+
+merged_df["iso3"] = merged_df["country"].apply(get_iso3)
+highlight_df = merged_df[merged_df["country"].isin(highlight_countries)]
+non_highlight_df = merged_df[~merged_df["country"].isin(highlight_countries)]
+
+# -------- Life Expectancy Map --------
+fig_life = px.choropleth(
+    highlight_df,
+    locations="iso3",
+    color="life_Expectancy",
+    hover_name="country",
+    animation_frame="year",
+    color_continuous_scale="Viridis",
+    range_color=[merged_df["life_Expectancy"].min(), merged_df["life_Expectancy"].max()],
+    title="Change in Life Expectancy (1990–2010)"
+)
+for year in merged_df["year"].unique():
+    temp = non_highlight_df[non_highlight_df["year"] == year]
+    fig_life.add_trace(
+        px.choropleth(temp, locations="iso3", color_discrete_sequence=["lightgray"], hover_name="country").data[0]
+    )
+
+# -------- Literacy Rate Map --------
+fig_literacy = px.choropleth(
+    highlight_df,
+    locations="iso3",
+    color="Literacy_Rate",
+    hover_name="country",
+    animation_frame="year",
+    color_continuous_scale="Viridis",
+    range_color=[merged_df["Literacy_Rate"].min(), merged_df["Literacy_Rate"].max()],
+    title="Change in Literacy Rate (1990–2010)"
+)
+for year in merged_df["year"].unique():
+    temp = non_highlight_df[non_highlight_df["year"] == year]
+    fig_literacy.add_trace(
+        px.choropleth(temp, locations="iso3", color_discrete_sequence=["lightgray"], hover_name="country").data[0]
+    )
+
+# Marker for Singapore
+singapore = merged_df[merged_df["country"] == "Singapore"]
+fig_literacy.add_trace(
+    go.Scattergeo(
+        lon=[103.8]*len(singapore),
+        lat=[1.35]*len(singapore),
+        text=singapore["country"] + ": " + singapore["Literacy_Rate"].astype(str),
+        mode="markers",
+        marker=dict(size=8, color="red"),
+        showlegend=False,
+    )
+)
+
+# -------- Relationship Plot --------
+fig_relation = px.scatter(
+    merged_df,
+    x="life_Expectancy",
+    y="Literacy_Rate",
+    color="country",
+    animation_frame="year",
+    title="Relationship Between Literacy Rate and Life Expectancy (1990–2010)",
+    hover_name="country"
+)
+
+# Summary stats
+mean_life = merged_df["life_Expectancy"].mean()
+mean_literacy = merged_df["Literacy_Rate"].mean()

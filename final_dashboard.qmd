@@ -1,0 +1,800 @@
+---
+title: "Global Development Indicators Dashboard"
+author: Asadullah Mir
+format:
+  dashboard:
+    theme: cosmo
+    page-layout: full
+    embed-resources: true
+execute:
+  echo: false
+  warning: false
+  message: false
+  error: false
+  include: false
+jupyter: python3
+html-math-method: plain
+---
+
+
+
+
+```{python}
+
+import plotly.express as px
+import pandas as pd
+import numpy as np
+from itables import show
+import country_converter as coco
+import seaborn as sns
+import matplotlib.pyplot as plt
+import matplotlib.lines as mlines
+import pycountry
+from IPython.display import HTML
+import matplotlib.pyplot as plt
+import pandas as pd
+import plotly.io as pio
+pio.renderers.default = "iframe_connected"
+```
+
+
+```{python}
+literacy_rate_adult = pd.read_csv("data/literacy_rate_adult.csv")
+```
+```{python}
+life_exp = pd.read_csv("data/lex.csv")
+```
+
+```{python}
+literacy_rate_adult
+life_exp
+
+```
+
+```{python}
+years = ["1990", "2000", "2010"]
+
+valid_countries_lit_rate = literacy_rate_adult.dropna(subset=years)
+
+print(valid_countries_lit_rate["country"].to_list())
+```
+
+```{python}
+years
+```
+
+```{python}
+
+valid_countries_life_exp = life_exp.dropna(subset=years)
+
+print(valid_countries_life_exp["country"].to_list())
+
+life_exp
+```
+
+```{python}
+
+countries = ['China', 'Mexico', 'Panama', 'Singapore']
+```
+
+```{python}
+
+life_exp_subset = life_exp[life_exp['country'].isin(countries)]
+
+life_exp_subset = life_exp_subset[['country'] + years]
+
+life_exp_subset.to_csv("life_exp_subset.csv",   index=False)
+
+life_exp_subset
+life_exp_subset = life_exp_subset.reset_index(drop=True)
+
+```
+
+```{python}
+literacy_rate_adult_subset = literacy_rate_adult[literacy_rate_adult["country"].isin(countries)]
+literacy_rate_adult_subset = literacy_rate_adult_subset[['country'] + years]
+
+
+literacy_rate_adult_subset = literacy_rate_adult_subset.reset_index(drop=True)
+literacy_rate_adult_subset
+
+
+```
+```{python}
+table_literacy_rate = literacy_rate_adult_subset
+
+table_literacy_rate["Absolute Change"] = table_literacy_rate["2010"] - table_literacy_rate["1990"]
+
+table_literacy_rate["Relative Change"] = (table_literacy_rate["Absolute Change"]/ table_literacy_rate["1990"]*100)
+
+table_literacy_rate["Relative Change"] = table_literacy_rate["Relative Change"].round(0).astype(str) + "%"
+
+table_literacy_rate
+
+table_literacy_rate = table_literacy_rate.reset_index(drop=True)
+
+```
+
+```{python}
+
+overall_1990_lit = table_literacy_rate["1990"].mean()
+overall_2010_lit = table_literacy_rate["2010"].mean()
+
+overall_relative_change_literacy = ((overall_2010_lit - overall_1990_lit) / overall_1990_lit) * 100
+print(f"Overall relative change in literacy rate(1990–2010): {overall_relative_change_literacy:.2f}%")
+
+```
+
+```{python}
+table_life_exp = life_exp_subset
+
+
+table_life_exp["Absolute Change"] = table_life_exp["2010"] - table_life_exp["1990"]
+
+table_life_exp["Relative Change"] = (table_life_exp["Absolute Change"]/ table_life_exp["1990"]*100)
+
+table_life_exp["Relative Change"] = table_life_exp["Relative Change"].round(0).astype(str) + "%"
+
+table_life_exp = table_life_exp.reset_index(drop=True)
+table_life_exp
+```
+
+```{python}
+overall_1990_life = table_life_exp["1990"].mean()
+overall_2010_life = table_life_exp["2010"].mean()
+
+overall_relative_change_life = ((overall_2010_life - overall_1990_life) / overall_1990_life) * 100
+print(f"Overall relative change life expectancy (1990–2010): {overall_relative_change_life:.2f}%")
+
+```
+
+
+
+```{python}
+life_exp_subset_long = life_exp_subset.melt(id_vars="country",
+var_name="year",
+value_name="life_Expectancy")
+life_exp_subset_long.info()
+
+life_exp_subset_long["year"] = pd.to_numeric(life_exp_subset_long["year"], errors= "coerce")
+life_exp_subset_long
+life_exp_subset_long = life_exp_subset_long.dropna(subset=["year"])
+life_exp_subset_long["year"] = life_exp_subset_long["year"].astype(int)
+
+```
+
+```{python}
+fig_chart = px.line(
+    life_exp_subset_long,
+    x="year",
+    y="life_Expectancy",
+    color="country",
+    title="Life Expectancy Trend")
+
+fig_chart.update_xaxes(
+    tickvals=[1990, 2000, 2010],
+    ticktext=["1990", "2000", "2010"])
+
+fig_chart
+```
+```{python}
+fig_chart
+```
+
+
+```{python}
+fig_chart_life_expectancy, ax = plt.subplots(figsize=(10, 6))
+
+# Get unique countries
+countries = life_exp_subset_long["country"].unique()
+
+# Plot a line for each country
+for country in countries:
+    country_data = life_exp_subset_long[life_exp_subset_long["country"] == country]
+    ax.plot(country_data["year"], country_data["life_Expectancy"], marker="o", label=country)
+
+ax.set_xlabel("Year")
+ax.set_ylabel("Life Expectancy (Years)")
+ax.set_title("Life Expectancy Trend")
+ax.set_xticks([1990, 2000, 2010])
+ax.legend(title="Country")
+ax.grid(True, alpha=0.3)
+
+plt.tight_layout()
+```
+```{python}
+literacy_rate_adult_subset_long = literacy_rate_adult_subset.melt(id_vars="country",
+var_name="year",
+value_name="Literacy_Rate")
+literacy_rate_adult_subset_long.info()
+
+literacy_rate_adult_subset_long["year"] = pd.to_numeric(literacy_rate_adult_subset_long["year"], errors= "coerce")
+literacy_rate_adult_subset_long
+
+literacy_rate_adult_subset_long = literacy_rate_adult_subset_long.dropna(subset=["year"])
+literacy_rate_adult_subset_long["year"] = literacy_rate_adult_subset_long["year"].astype(int)
+
+literacy_rate_adult_subset_long["Literacy_Rate"] = (
+    literacy_rate_adult_subset_long["Literacy_Rate"]
+    .astype(str)
+    .str.replace("%", "", regex=False)
+    .astype(float)
+)
+
+```
+
+```{python}
+fig_chart_literacy = px.line(
+    literacy_rate_adult_subset_long,
+    x="year",
+    y="Literacy_Rate",
+    color="country",
+    markers= True,
+    title="Literacy Rate Trend")
+
+fig_chart_literacy.update_xaxes(
+    tickvals=[1990, 2000, 2010],
+    ticktext=["1990", "2000", "2010"])
+
+fig_chart_literacy.show()
+```
+
+```{python}
+fig_chart_literacy_rate, ax = plt.subplots(figsize=(10, 6))
+
+# Get unique countries
+countries = literacy_rate_adult_subset_long["country"].unique()
+
+# Plot a line for each country
+for country in countries:
+    country_data = literacy_rate_adult_subset_long[literacy_rate_adult_subset_long["country"] == country]
+    ax.plot(country_data["year"], country_data["Literacy_Rate"], marker="o", label=country)
+
+ax.set_xlabel("Year")
+ax.set_ylabel("Literacy Rate (%)")
+ax.set_title("Literacy Rate Trend")
+ax.set_xticks([1990, 2000, 2010])
+ax.legend(title="Country")
+ax.grid(True, alpha=0.3)
+
+plt.tight_layout()
+plt.show()
+```
+
+
+```{python}
+merged_df = pd.merge(
+    literacy_rate_adult_subset_long,
+    life_exp_subset_long,
+    on=["country", "year"]
+)
+
+
+print(merged_df)
+
+fig_lit_vs_life, ax1 = plt.subplots(figsize=(10, 6))
+
+# Remove '%' and convert to float
+merged_df["Literacy_Rate"] = (
+    merged_df["Literacy_Rate"]
+    .astype(str)          # ensure it's string first
+    .str.replace('%', '', regex=False)  # remove '%'
+    .astype(float)        # convert to float
+)
+merged_df["life_Expectancy"] = (
+    merged_df["life_Expectancy"]
+    .astype(str)          # ensure it's string first
+    .str.replace('%', '', regex=False)  # remove '%'
+    .astype(float)        # convert to float
+)
+
+sns.lineplot(
+    data=merged_df,
+    x="year",
+    y="Literacy_Rate",
+    hue="country",
+    ax=ax1,
+    marker="o"
+)
+ax1.set_ylabel("Literacy Rate (%)", color="tab:blue")
+ax1.set_xlabel("Year")
+
+
+ax2 = ax1.twinx()
+sns.lineplot(
+    data=merged_df,
+    x="year",
+    y="life_Expectancy",
+    hue="country",
+    ax=ax2,
+    linestyle="--",
+    marker="o",
+    legend=False  
+)
+ax2.set_ylabel("Life Expectancy (Years)", color="tab:red")
+
+plt.title("Literacy Rate vs Life Expectancy (1990–2010)")
+ax1.xaxis.set_major_formatter(plt.FuncFormatter(lambda x, _: f"{int(x)}"))
+ax1.set_xticks([1990, 2000, 2010])
+
+handles1, labels1 = ax1.get_legend_handles_labels()
+country_legend = ax1.legend(handles=handles1, labels=labels1, title="Country", loc="upper left")
+# Create custom legend handles
+solid_line = mlines.Line2D([], [], color='black', linestyle='-', label='Literacy Rate')
+dashed_line = mlines.Line2D([], [], color='black', linestyle='--', label='Life Expectancy')
+
+# Add the legend
+ax1.legend(handles=[solid_line, dashed_line], title="Line Type", loc="lower right")
+ax1.add_artist(country_legend)
+plt.show()
+fig_lit_vs_life
+```
+```{python}
+fig_scatter_lit_vs_life = plt.figure(figsize=(8, 6))
+sns.scatterplot(
+    data=merged_df,
+    x="Literacy_Rate",
+    y="life_Expectancy",
+    hue="country",
+    s=100
+)
+sns.regplot(
+    data=merged_df,
+    x="Literacy_Rate",
+    y="life_Expectancy",
+    scatter=False,
+    color="black",
+    line_kws={"lw": 2, "ls": "--"}
+)
+
+plt.title("Correlation: Literacy Rate vs Life Expectancy (1990–2010)")
+plt.xlabel("Literacy Rate (%)")
+plt.ylabel("Life Expectancy (Years)")
+plt.legend(title="Country")
+plt.grid(True)
+
+corr = merged_df["Literacy_Rate"].corr(merged_df["life_Expectancy"])
+
+plt.text(
+    0.05, 0.95,
+    f"Pearson r = {corr:.2f}",
+    transform=plt.gca().transAxes,
+    fontsize=12,
+    color="black",
+    verticalalignment="top",
+    bbox=dict(facecolor="white", alpha=0.7, edgecolor="gray")
+)
+
+plt.show()
+```
+
+```{python}
+import matplotlib.pyplot as plt
+from matplotlib.animation import FuncAnimation
+
+years = sorted(merged_df["year"].unique())
+
+fig, ax = plt.subplots(figsize=(8,6))
+
+scatter = ax.scatter([], [], s=[], c=[], cmap="viridis", alpha=0.7, edgecolors="k")
+ax.set_xlim(70, 100)
+ax.set_ylim(60, 90)
+ax.set_xlabel("Literacy Rate (%)")
+ax.set_ylabel("Life Expectancy (Years)")
+ax.set_title("Animated Relationship: Literacy Rate vs Life Expectancy (1990–2010)")
+
+def update(frame):
+    year = years[frame]
+    data = merged_df[merged_df["year"] == year]
+    colors = data["country"].astype("category").cat.codes
+    scatter.set_offsets(data[["Literacy_Rate", "life_Expectancy"]])
+    scatter.set_sizes(data["life_Expectancy"] * 5)
+    scatter.set_array(colors)
+    ax.set_title(f"Literacy Rate vs Life Expectancy ({year})")
+    return scatter,
+
+ani = FuncAnimation(fig, update, frames=len(years), repeat=True, interval=1500)
+ani.save("bubble_animation.gif", writer="pillow")
+
+plt.show()
+
+
+```
+
+```{python}
+
+```
+
+```{python}
+
+import plotly.graph_objects as go
+
+highlight_countries = ["China", "Mexico", "Panama", "Singapore"]
+
+highlight_countries
+
+# Map country names to ISO-3 codes
+def get_iso3(name):
+    try:
+        return pycountry.countries.lookup(name).alpha_3
+    except:
+        return None
+
+merged_df["iso3"] = merged_df["country"].apply(get_iso3)
+
+# ✅ Ensure year is integer and limited to 1990, 2000, 2010
+merged_df["year"] = merged_df["year"].astype(int)
+merged_df = merged_df[merged_df["year"].isin([1990, 2000, 2010])]
+
+# Split highlighted vs non-highlighted
+highlight_df = merged_df[merged_df["country"].isin(highlight_countries)]
+non_highlight_df = merged_df[~merged_df["country"].isin(highlight_countries)]
+
+highlight_df
+# Choropleth for highlighted countries
+fig = px.choropleth(
+    highlight_df,
+    locations="iso3",
+    color="life_Expectancy",
+    hover_name="country",
+    animation_frame="year",
+    category_orders={"year": [1990, 2000, 2010]},  # ✅ enforce correct slider order
+    color_continuous_scale="Viridis",
+    range_color=[merged_df["life_Expectancy"].min(), merged_df["life_Expectancy"].max()],
+    title="Change in Life Expectancy (1990–2010)",
+)
+
+# Add non-highlighted countries as dull gray
+for year in [1990, 2000, 2010]:  # ✅ only loop through valid years
+    temp = non_highlight_df[non_highlight_df["year"] == year]
+    fig.add_trace(
+        px.choropleth(
+            temp,
+            locations="iso3",
+            color_discrete_sequence=["lightgray"],
+            hover_name="country",
+        ).data[0]
+    )
+
+# Add marker for Singapore so it’s visible
+singapore = merged_df[merged_df["country"] == "Singapore"]
+fig.add_trace(
+    go.Scattergeo(
+        lon=[103.8]*len(singapore),
+        lat=[1.35]*len(singapore),
+        text=singapore["country"] + ": " + singapore["life_Expectancy"].astype(str),
+        mode="markers",
+        marker=dict(size=8, color="red"),
+        showlegend=False,
+    )
+)
+
+# Layout and styling
+fig.update_layout(
+    template="plotly_white",
+    geo=dict(
+        showframe=False,
+        showcoastlines=True,
+        projection_type="natural earth",
+        landcolor="lightgray",
+        showcountries=True,
+    ),
+    coloraxis_colorbar=dict(
+        title="Life Expectancy",
+        len=0.4,
+        thickness=10,
+        x=1.05,
+        y=0.7,
+        tickvals=[60, 70, 80, 90],
+    ),
+    title_font=dict(size=18),
+    margin=dict(l=0, r=0, t=50, b=0)
+)
+
+# Zoom and center
+fig.update_geos(
+    projection_scale=1.3,
+    center=dict(lon=20, lat=10),
+)
+
+html_map1 = pio.to_html(fig, include_plotlyjs='cdn', full_html=False)
+HTML(html_map1)
+
+```
+
+```{python}
+
+
+fig_literacy = px.choropleth(
+    highlight_df[highlight_df["year"].isin([1990, 2000, 2010])],
+    locations="iso3",
+    color="Literacy_Rate",
+    hover_name="country",
+    animation_frame="year",
+    color_continuous_scale="Viridis",
+    range_color=[70, 95],
+    title="Change in Literacy Rate (1990–2010)",
+)
+
+# Add non-highlighted countries as dull gray
+for year in [1990, 2000, 2010]:
+    temp = non_highlight_df[non_highlight_df["year"] == year]
+    fig_literacy.add_trace(
+        px.choropleth(
+            temp,
+            locations="iso3",
+            color_discrete_sequence=["lightgray"],
+            hover_name="country",
+        ).data[0]
+    )
+
+# Add marker for Singapore so it’s visible
+singapore = merged_df[(merged_df["country"] == "Singapore") & (merged_df["year"].isin([1990, 2000, 2010]))]
+fig_literacy.add_trace(
+    go.Scattergeo(
+        lon=[103.8]*len(singapore),
+        lat=[1.35]*len(singapore),
+        text=singapore["country"] + ": " + singapore["Literacy_Rate"].astype(str),
+        mode="markers",
+        marker=dict(size=10, color="red"),
+        showlegend=False,
+    )
+)
+
+# Auto-adjust colorbar ticks
+tickvals = [70, 80, 90, 100]
+
+# Layout and styling
+fig_literacy.update_layout(
+    template="plotly_white",
+    geo=dict(
+        showframe=False,
+        showcoastlines=True,
+        projection_type="natural earth",
+        landcolor="lightgray",
+        showcountries=True,
+    ),
+    coloraxis_colorbar=dict(
+        title="Literacy Rate",
+        len=0.4,
+        thickness=10,
+        x=1.05,
+        y=0.7,
+        tickvals=tickvals,
+    ),
+    title_font=dict(size=18),
+    margin=dict(l=0, r=0, t=50, b=0)
+)
+
+# Zoom and center the map
+fig_literacy.update_geos(
+    projection_scale=1.3,
+    center=dict(lon=20, lat=10),
+)
+
+html_map2 = pio.to_html(fig_literacy, include_plotlyjs='cdn', full_html=False)
+HTML(html_map2)
+
+
+```
+
+```{python}
+
+country_corr = merged_df.groupby("country")[["Literacy_Rate", "life_Expectancy"]].corr().iloc[0::2,-1]
+print(country_corr)
+
+highlight_df
+```
+
+```{python}
+
+mean_life = merged_df["life_Expectancy"].mean()
+mean_literacy = merged_df["Literacy_Rate"].mean()
+mean_life
+mean_literacy
+```
+
+```{python}
+highlight_countries = merged_df["country"].unique().tolist()
+mean_lit = merged_df["Literacy_Rate"].mean()
+mean_life = merged_df["life_Expectancy"].mean()
+corr_overall = merged_df["Literacy_Rate"].corr(merged_df["life_Expectancy"])
+highlight_countries
+
+mean_life
+mean_literacy
+corr_overall
+country_corr
+```
+
+```{python}
+summary_table_1 = (
+    merged_df.groupby("country")[["Literacy_Rate", "life_Expectancy"]]
+    .agg(["min", "max"])
+    .round(1)
+)
+summary_table_1.columns = ["Min Literacy", "Max Literacy", "Min Life Exp", "Max Life Exp"]
+summary_table_1.reset_index(inplace=True)
+summary_table_1
+```
+
+
+# Literacy Rate Analysis
+
+## Row {height="15%"}
+
+::: {.valuebox title="Countries Analyzed" color="secondary" icon="globe"}
+`{python} f"{len(highlight_countries)} countries: {', '.join(highlight_countries)}"`
+:::
+
+::: {.valuebox title="Years" color="primary" icon="calendar"}
+`{python} ", ".join(str(y) for y in years)`
+:::
+
+::: {.valuebox title="Average Literacy Rate" color="info" icon="book"} 
+`{python} f"{round(float(mean_literacy), 1)}%"`
+::: 
+
+::: {.valuebox title="Overall Relative Change (1990-2010)" color="info" icon="graph-up"} 
+`{python} f"{overall_relative_change_literacy:.2f}%"`
+:::
+
+## Row {height="15%"}
+```{python}
+#| include: true
+table_literacy_rate
+```
+
+```{python}
+print(literacy_rate_adult_subset_long.shape)
+print(literacy_rate_adult_subset_long.head())
+```
+
+
+## Row {.tabset height="50%"}
+
+### Trend
+
+```{python}
+#| include: true
+fig_chart_literacy_rate
+```
+
+### Map
+
+```{python}
+#| echo: false
+#| include: true
+html_map2 = pio.to_html(fig_literacy, include_plotlyjs='cdn', full_html=False)
+HTML(html_map2)
+```
+
+## Key Findings {height="20%"}
+::: {.callout}
+## Key Findings
+- All four countries experienced an increase in literacy rates from 1990 to 2010.
+- Singapore and China achieved the highest literacy rates by 2010, both exceeding 95%.
+- Panama and Mexico also showed notable improvements, with Panama reaching over 94% and Mexico over 92% by 2010.
+- The relative change in literacy rate was highest for China, indicating rapid progress. (absolute and relative change calculate between 1990 and 2010)
+:::
+
+
+
+# Life Expectancy Analysis
+
+## Row {height="15%"}
+
+::: {.valuebox title="Countries Analyzed" color="secondary" icon="globe"}
+`{python} f"{len(highlight_countries)} countries: {', '.join(highlight_countries)}"`  
+:::
+
+::: {.valuebox title="Years" color="primary" icon="calendar"}
+`{python} ", ".join(str(y) for y in years)`  
+:::
+
+::: {.valuebox title="Average Life Expectancy" color="info" icon="heartbeat"} 
+`{python} f"{round(float(mean_life), 1)} years"`  
+:::
+
+::: {.valuebox title="Overall Relative Change (1990–2010)" color="info" icon="graph-up-arrow"} 
+`{python} f"{overall_relative_change_life:.2f}%"`  
+:::
+
+## Row {height="15%"}
+```{python}
+#| include: true
+table_life_exp
+```
+
+## Row{.tabset height="50%"}
+
+### Trend
+
+```{python}
+#| include: true
+fig_chart_life_expectancy
+```
+
+### Map
+
+```{python}
+#| echo: false
+#| include: true
+html_map1 = pio.to_html(fig, include_plotlyjs='cdn', full_html=False)
+HTML(html_map1)
+
+```
+
+## Key Findings {height="20%"}
+::: {.callout}
+## Key Findings
+- Life expectancy improved across all four countries between 1990 and 2010.
+
+- Singapore maintained the highest life expectancy throughout the period, exceeding 80 years by 2010.
+
+- China experienced significant improvement, narrowing the gap with high-income countries.
+
+- China and Singapore both demonstrated 10% relative increase in their life expectancy.
+:::
+
+
+
+# Combined
+
+## Row{height="15%"}
+
+::: {.valuebox title="Countries Analyzed" color="secondary" icon="globe"}
+`{python} f"{len(highlight_countries)} countries: {', '.join(highlight_countries)}"`
+:::
+
+::: {.valuebox title="Years Covered" color="primary" icon="calendar"}
+`{python} "1990 – 2010"`
+:::
+
+::: {.valuebox title="Average Literacy Rate" color="info" icon="book"}
+`{python} f"{round(mean_lit, 1)}%"`
+:::
+
+::: {.valuebox title="Average Life Expectancy" color="success" icon="activity"}
+`{python} f"{round(mean_life, 1)} years"`
+:::
+
+::: {.valuebox title="Overall Correlation (r)" color="warning" icon="link"}
+`{python} f"{corr_overall:.2f}"`
+:::
+
+
+## Row {height="15%"}
+
+```{python}
+#| include: true
+
+summary_table_1
+```
+
+## Row
+### column{width="50%"}
+
+```{python}
+#| include: true
+fig_lit_vs_life
+```
+
+### column{width="50%"}
+
+```{python}
+#| include: true
+fig_scatter_lit_vs_life
+```
+
+
+## Key Findings {height="20%"}
+::: {.callout}
+## Key Findings
+
+
+- Countries with higher literacy rates consistently have longer life expectancy.
+
+- The Pearson correlation (r = {python} round(corr_overall, 2)) confirms a strong positive relationship.
+
+- From 1990–2010, both indicators rose steadily across all four countries, with China showing most improvement.
